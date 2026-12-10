@@ -1,5 +1,6 @@
 -- probar_entrega3.sql
--- Comprueba las piezas de la Entrega 3: funciones, procedimiento, triggers y transaccion.
+-- Comprueba las piezas de la Entrega 3: funciones, procedimientos, triggers, transaccion
+-- y roles (31 pruebas).
 -- Cada prueba muestra lo esperado y lo obtenido. No deja datos: todo corre dentro de
 -- una transaccion que termina en ROLLBACK.
 --
@@ -160,5 +161,43 @@ SELECT '20. Aplicacion cambia el monto de un pago' AS prueba, 'RECHAZADO' AS esp
 
 SELECT '21. Aplicacion borra una sesion' AS prueba, 'RECHAZADO' AS esperado,
        pg_temp.intentar_como('parkya_app', 'DELETE FROM sesion WHERE id_sesion = 1') AS obtenido;
+
+
+-- ===== Procedimiento sp_registrar_entrada =====
+-- Comprueba que exista lo que recibe y falla con RAISE EXCEPTION y un mensaje claro.
+-- (Al llegar aqui ya estan adentro, por las pruebas anteriores: TUV567 en A-08 y LMP123
+-- en B-01 de Centro. Siguen adentro desde el seed: DEF456 en B-06 y TMP0001 en B-05.)
+
+SELECT '22. Entrada de BCD234 en A-06 de Centro' AS prueba, 'ACEPTADO' AS esperado,
+       pg_temp.intentar($q$CALL sp_registrar_entrada('BCD234', 'ParkYa Centro', 'A-06')$q$) AS obtenido;
+
+SELECT '23. BCD234 quedo con una sesion abierta en A-06' AS prueba, '1 sesion abierta en A-06' AS esperado,
+       count(*) || ' sesion abierta en ' || min(numero_espacio) AS obtenido
+FROM sesion
+WHERE placa = 'BCD234' AND hora_salida IS NULL;
+
+SELECT '24. Vehiculo que no esta registrado' AS prueba, 'RECHAZADO: no esta registrado' AS esperado,
+       pg_temp.intentar($q$CALL sp_registrar_entrada('ZZZ999', 'ParkYa Centro', 'A-05')$q$) AS obtenido;
+
+SELECT '25. Sede que no existe' AS prueba, 'RECHAZADO: no existe la sede' AS esperado,
+       pg_temp.intentar($q$CALL sp_registrar_entrada('GHJ678', 'ParkYa Este', 'A-05')$q$) AS obtenido;
+
+SELECT '26. Espacio que no existe' AS prueba, 'RECHAZADO: no existe' AS esperado,
+       pg_temp.intentar($q$CALL sp_registrar_entrada('GHJ678', 'ParkYa Centro', 'Z-99')$q$) AS obtenido;
+
+SELECT '27. Vehiculo que ya esta adentro' AS prueba, 'RECHAZADO: ya esta adentro' AS esperado,
+       pg_temp.intentar($q$CALL sp_registrar_entrada('DEF456', 'ParkYa Centro', 'B-07')$q$) AS obtenido;
+
+SELECT '28. Espacio ocupado' AS prueba, 'RECHAZADO: esta ocupado' AS esperado,
+       pg_temp.intentar($q$CALL sp_registrar_entrada('GHJ678', 'ParkYa Centro', 'B-05')$q$) AS obtenido;
+
+SELECT '29. Moto en un puesto de carro (lo rechaza el trigger)' AS prueba, 'RECHAZADO: no es del tipo' AS esperado,
+       pg_temp.intentar($q$CALL sp_registrar_entrada('CDE34F', 'ParkYa Centro', 'A-05')$q$) AS obtenido;
+
+SELECT '30. Salida cerrada por un empleado que no existe' AS prueba, 'RECHAZADO: no existe un empleado' AS esperado,
+       pg_temp.intentar($q$CALL sp_registrar_salida('RST456', '99999999', 'efectivo')$q$) AS obtenido;
+
+SELECT '31. Aplicacion registra una entrada con el procedimiento' AS prueba, 'ACEPTADO' AS esperado,
+       pg_temp.intentar_como('parkya_app', $q$CALL sp_registrar_entrada('GHJ678', 'ParkYa Centro', 'A-03')$q$) AS obtenido;
 
 ROLLBACK;

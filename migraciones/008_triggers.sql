@@ -48,6 +48,11 @@ BEGIN
 END;
 $$;
 
+-- BEFORE: hay que revisar antes de guardar, para poder rechazar la fila.
+-- FOR EACH ROW: cada fila trae su propio vehiculo y su propio espacio (NEW); un trigger
+--   por sentencia no ve las filas y se ejecutaria una sola vez aunque entren 10 carros.
+-- Sin aplazar (no DEFERRABLE): la regla se cumple o no con la sola fila, asi que se
+--   revisa en el momento. En PostgreSQL un trigger BEFORE ni siquiera se puede aplazar.
 CREATE TRIGGER tg_sesion_validar_entrada
 BEFORE INSERT ON sesion
 FOR EACH ROW
@@ -96,6 +101,11 @@ BEGIN
 END;
 $$;
 
+-- AFTER: solo registra lo que de verdad paso (si el cambio falla, no queda registro).
+-- FOR EACH ROW: cada pago cambiado o borrado deja su propia fila con sus valores
+--   anteriores (OLD). Un DELETE que borra 5 pagos deja 5 registros.
+-- Sin aplazar: se registra en el momento y dentro de la misma transaccion. Si la
+--   transaccion se deshace (ROLLBACK), el cambio no paso y su registro tambien se deshace.
 CREATE TRIGGER tg_pago_auditoria
 AFTER UPDATE OR DELETE ON pago
 FOR EACH ROW

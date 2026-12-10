@@ -6,7 +6,7 @@
 
 | Rol | Quién lo usa | Puede | No puede |
 |---|---|---|---|
-| `parkya_app` | La aplicación de las sedes: cámaras, caja, empleados. | Leer las tablas; registrar entradas (`INSERT` en `sesion`), vehículos temporales e incidencias; registrar salidas con `sp_registrar_salida` (cierra la sesión y crea el pago). | Borrar nada. Cambiar un pago. Cambiar tarifas, planes o sedes. Leer `auditoria_pago`. |
+| `parkya_app` | La aplicación de las sedes: cámaras, caja, empleados. | Leer las tablas; registrar entradas (con `sp_registrar_entrada` o `INSERT` en `sesion`), vehículos temporales e incidencias; registrar salidas con `sp_registrar_salida` (cierra la sesión y crea el pago). | Borrar nada. Cambiar un pago. Cambiar tarifas, planes o sedes. Leer `auditoria_pago`. |
 | `parkya_analista` | Quien hace reportes de ingresos y ocupación. | Leer las vistas `v_pagos_analisis` y `v_ocupacion_actual`. | Leer cualquier tabla (sobre todo `cliente`, `empleado`, `vehiculo`). Cambiar datos. |
 
 - Los dos roles son `NOLOGIN` y **no tienen contraseña**: en el repositorio no hay ninguna credencial. En un servidor real se crea un usuario con contraseña (fuera del código) y se le da el rol: `GRANT parkya_app TO usuario_caja;`.
