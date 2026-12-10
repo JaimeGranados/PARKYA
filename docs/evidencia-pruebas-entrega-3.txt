@@ -1,0 +1,171 @@
+BEGIN
+CREATE FUNCTION
+              prueba              | esperado | obtenido 
+----------------------------------+----------+----------
+ 1. Tarifa de carro en Centro hoy | 4500     |  4500.00
+(1 fila)
+
+                   prueba                   | esperado | obtenido 
+--------------------------------------------+----------+----------
+ 2. Tarifa de carro en Centro hace 200 dias | 4000     |  4000.00
+(1 fila)
+
+                            prueba                            |   esperado    |    obtenido    
+--------------------------------------------------------------+---------------+----------------
+ 3. fn_calcular_cobro = valor_cobrado del seed (sesiones VOL) | todas iguales | 49931 de 49931
+(1 fila)
+
+                 prueba                  | esperado | obtenido 
+-----------------------------------------+----------+----------
+ 4. Cobro de ABC123 (suscripcion activa) | 0        |        0
+(1 fila)
+
+             prueba             | esperado  |                           obtenido                            
+--------------------------------+-----------+---------------------------------------------------------------
+ 5. Carro en un espacio de moto | RECHAZADO | RECHAZADO: El vehiculo TUV567 no es del tipo del espacio C-02
+(1 fila)
+
+                   prueba                    | esperado  |                     obtenido                     
+---------------------------------------------+-----------+--------------------------------------------------
+ 6. Camioneta en un espacio en mantenimiento | RECHAZADO | RECHAZADO: El espacio B-08 esta en mantenimiento
+(1 fila)
+
+                prueba                 | esperado | obtenido 
+---------------------------------------+----------+----------
+ 7. Carro en un espacio de carro libre | ACEPTADO | ACEPTADO
+(1 fila)
+
+psql:scripts/probar_entrega3.sql:72: NOTICE:  Salida de QRS345: valor cobrado 9000.00
+           prueba           | esperado | obtenido 
+----------------------------+----------+----------
+ 8. Salida de QRS345 (paga) | ACEPTADO | ACEPTADO
+(1 fila)
+
+                         prueba                          |       esperado        |            obtenido             
+---------------------------------------------------------+-----------------------+---------------------------------
+ 9. QRS345: sesion cerrada y pago igual al valor cobrado | cerrada, pago = valor | cerrada, pago = valor (9000.00)
+(1 fila)
+
+psql:scripts/probar_entrega3.sql:85: NOTICE:  Salida de ABC123: valor cobrado 0
+               prueba               | esperado | obtenido 
+------------------------------------+----------+----------
+ 10. Salida de ABC123 (suscripcion) | ACEPTADO | ACEPTADO
+(1 fila)
+
+             prueba              |     esperado     |      obtenido       
+---------------------------------+------------------+---------------------
+ 10b. ABC123: valor 0 y sin pago | valor 0, 0 pagos | valor 0.00, 0 pagos
+(1 fila)
+
+            prueba             | esperado  |                         obtenido                          
+-------------------------------+-----------+-----------------------------------------------------------
+ 11. Cobrar dos veces a QRS345 | RECHAZADO | RECHAZADO: El vehiculo QRS345 no tiene una sesion abierta
+(1 fila)
+
+                      prueba                       | esperado  |                               obtenido                               
+---------------------------------------------------+-----------+----------------------------------------------------------------------
+ 12. Empleado de Centro cierra una sesion de Norte | RECHAZADO | RECHAZADO: El empleado 90000001 no trabaja en la sede de esta sesion
+(1 fila)
+
+                      prueba                      | esperado  |                                              obtenido                                              
+--------------------------------------------------+-----------+----------------------------------------------------------------------------------------------------
+ 13. Salida de KLN012 con metodo de pago invalido | RECHAZADO | RECHAZADO: el nuevo registro para la relación «pago» viola la restricción «check» «ck_pago_metodo»
+(1 fila)
+
+                        prueba                        |     esperado     |     obtenido     
+------------------------------------------------------+------------------+------------------
+ 14. KLN012 sigue adentro (no quedo cerrada sin pago) | 1 sesion abierta | 1 sesion abierta
+(1 fila)
+
+UPDATE 1
+DELETE 1
+                      prueba                      |    esperado    |    obtenido    
+--------------------------------------------------+----------------+----------------
+ 15. Cambio y borrado de un pago quedan auditados | UPDATE, DELETE | UPDATE, DELETE
+(1 fila)
+
+CREATE FUNCTION
+               prueba               | esperado | obtenido 
+------------------------------------+----------+----------
+ 16. Analista lee la vista de pagos | ACEPTADO | ACEPTADO
+(1 fila)
+
+                        prueba                        | esperado  |                    obtenido                    
+------------------------------------------------------+-----------+------------------------------------------------
+ 17. Analista lee la tabla cliente (datos personales) | RECHAZADO | RECHAZADO: permiso denegado a la tabla cliente
+(1 fila)
+
+psql:scripts/probar_entrega3.sql:153: NOTICE:  Salida de KLN012: valor cobrado 7600.00
+               prueba               | esperado | obtenido 
+------------------------------------+----------+----------
+ 18. Aplicacion registra una salida | ACEPTADO | ACEPTADO
+(1 fila)
+
+               prueba                | esperado | obtenido 
+-------------------------------------+----------+----------
+ 19. Aplicacion registra una entrada | ACEPTADO | ACEPTADO
+(1 fila)
+
+                  prueba                   | esperado  |                  obtenido                   
+-------------------------------------------+-----------+---------------------------------------------
+ 20. Aplicacion cambia el monto de un pago | RECHAZADO | RECHAZADO: permiso denegado a la tabla pago
+(1 fila)
+
+             prueba              | esperado  |                   obtenido                    
+---------------------------------+-----------+-----------------------------------------------
+ 21. Aplicacion borra una sesion | RECHAZADO | RECHAZADO: permiso denegado a la tabla sesion
+(1 fila)
+
+psql:scripts/probar_entrega3.sql:172: NOTICE:  Entrada de BCD234 en ParkYa Centro A-06
+                 prueba                  | esperado | obtenido 
+-----------------------------------------+----------+----------
+ 22. Entrada de BCD234 en A-06 de Centro | ACEPTADO | ACEPTADO
+(1 fila)
+
+                     prueba                      |         esperado         |         obtenido         
+-------------------------------------------------+--------------------------+--------------------------
+ 23. BCD234 quedo con una sesion abierta en A-06 | 1 sesion abierta en A-06 | 1 sesion abierta en A-06
+(1 fila)
+
+               prueba                |           esperado            |                     obtenido                     
+-------------------------------------+-------------------------------+--------------------------------------------------
+ 24. Vehiculo que no esta registrado | RECHAZADO: no esta registrado | RECHAZADO: El vehiculo ZZZ999 no esta registrado
+(1 fila)
+
+         prueba         |           esperado           |                 obtenido                 
+------------------------+------------------------------+------------------------------------------
+ 25. Sede que no existe | RECHAZADO: no existe la sede | RECHAZADO: No existe la sede ParkYa Este
+(1 fila)
+
+          prueba           |       esperado       |                       obtenido                        
+---------------------------+----------------------+-------------------------------------------------------
+ 26. Espacio que no existe | RECHAZADO: no existe | RECHAZADO: El espacio Z-99 no existe en ParkYa Centro
+(1 fila)
+
+              prueba              |          esperado          |                                 obtenido                                 
+----------------------------------+----------------------------+--------------------------------------------------------------------------
+ 27. Vehiculo que ya esta adentro | RECHAZADO: ya esta adentro | RECHAZADO: El vehiculo DEF456 ya esta adentro (tiene una sesion abierta)
+(1 fila)
+
+       prueba        |        esperado         |                         obtenido                         
+---------------------+-------------------------+----------------------------------------------------------
+ 28. Espacio ocupado | RECHAZADO: esta ocupado | RECHAZADO: El espacio B-05 de ParkYa Centro esta ocupado
+(1 fila)
+
+                         prueba                         |         esperado          |                           obtenido                            
+--------------------------------------------------------+---------------------------+---------------------------------------------------------------
+ 29. Moto en un puesto de carro (lo rechaza el trigger) | RECHAZADO: no es del tipo | RECHAZADO: El vehiculo CDE34F no es del tipo del espacio A-05
+(1 fila)
+
+                      prueba                      |             esperado             |                        obtenido                         
+--------------------------------------------------+----------------------------------+---------------------------------------------------------
+ 30. Salida cerrada por un empleado que no existe | RECHAZADO: no existe un empleado | RECHAZADO: No existe un empleado con documento 99999999
+(1 fila)
+
+psql:scripts/probar_entrega3.sql:201: NOTICE:  Entrada de GHJ678 en ParkYa Centro A-03
+                          prueba                          | esperado | obtenido 
+----------------------------------------------------------+----------+----------
+ 31. Aplicacion registra una entrada con el procedimiento | ACEPTADO | ACEPTADO
+(1 fila)
+
+ROLLBACK
