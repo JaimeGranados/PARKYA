@@ -1,5 +1,8 @@
 -- 007_funciones.sql
--- Crea: fn_tarifa_vigente, fn_calcular_cobro y el procedimiento sp_registrar_salida.
+-- Crea: fn_tarifa_vigente, fn_calcular_cobro y los procedimientos sp_registrar_entrada
+--       y sp_registrar_salida.
+-- Regla de nombres: todo parametro empieza con p_ y toda variable con v_, para que
+-- ninguno se llame como una columna (WHERE placa = p_placa no es ambiguo).
 -- Depende de: 001_catalogos.sql, 002_clientes_vehiculos.sql, 003_operacion.sql.
 -- Explicacion de cada pieza: docs/entrega-3.md
 
@@ -82,7 +85,82 @@ $$;
 
 
 -- ---------------------------------------------------------------------------
--- Procedimiento: registrar la salida de un vehiculo (RF2, RF3 y RF9).
+-- Procedimiento 1: registrar la entrada de un vehiculo (RF1).
+-- La camara lee la placa y el sistema le asigna un espacio. Antes de abrir la sesion
+-- revisa que todo lo que recibe exista y tenga sentido; si no, falla con un mensaje
+-- claro (RAISE EXCEPTION) en vez del error tecnico de una clave foranea.
+--   1. El vehiculo esta registrado.
+--   2. La sede existe.
+--   3. El espacio existe en esa sede.
+--   4. El vehiculo no esta ya adentro (no tiene otra sesion abierta).
+--   5. El espacio esta libre.
+-- Despues el INSERT dispara tg_sesion_validar_entrada (migracion 008), que revisa el
+-- tipo del vehiculo contra el del espacio y que el espacio no este en mantenimiento.
+--
+-- Si dos camaras asignan el mismo espacio en el mismo instante, las dos pasan el paso 5;
+-- el indice unico uq_sesion_abierta_espacio rechaza la segunda.
+--
+-- Ejemplo: CALL sp_registrar_entrada('BCD234', 'ParkYa Centro', 'A-06');
+-- ---------------------------------------------------------------------------
+CREATE PROCEDURE sp_registrar_entrada(p_placa VARCHAR,
+                                      p_nombre_sede VARCHAR,
+                                      p_numero_espacio VARCHAR)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_id_sede INTEGER;
+BEGIN
+    -- 1. El vehiculo debe estar registrado.
+    IF NOT EXISTS (SELECT 1 FROM vehiculo WHERE placa = p_placa) THEN
+        RAISE EXCEPTION 'El vehiculo % no esta registrado', p_placa;
+    END IF;
+
+    -- 2. La sede debe existir.
+    SELECT id_sede
+    INTO v_id_sede
+    FROM sede
+    WHERE nombre = p_nombre_sede;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No existe la sede %', p_nombre_sede;
+    END IF;
+
+    -- 3. El espacio debe existir en esa sede.
+    IF NOT EXISTS (SELECT 1
+                   FROM espacio
+                   WHERE id_sede = v_id_sede
+                     AND numero_espacio = p_numero_espacio) THEN
+        RAISE EXCEPTION 'El espacio % no existe en %', p_numero_espacio, p_nombre_sede;
+    END IF;
+
+    -- 4. El vehiculo no puede estar ya adentro.
+    IF EXISTS (SELECT 1
+               FROM sesion
+               WHERE placa = p_placa
+                 AND hora_salida IS NULL) THEN
+        RAISE EXCEPTION 'El vehiculo % ya esta adentro (tiene una sesion abierta)', p_placa;
+    END IF;
+
+    -- 5. El espacio debe estar libre.
+    IF EXISTS (SELECT 1
+               FROM sesion
+               WHERE id_sede = v_id_sede
+                 AND numero_espacio = p_numero_espacio
+                 AND hora_salida IS NULL) THEN
+        RAISE EXCEPTION 'El espacio % de % esta ocupado', p_numero_espacio, p_nombre_sede;
+    END IF;
+
+    -- 6. Abrir la sesion. Aqui actua el trigger de validacion (tipo y mantenimiento).
+    INSERT INTO sesion (placa, id_sede, numero_espacio, hora_entrada)
+    VALUES (p_placa, v_id_sede, p_numero_espacio, now());
+
+    RAISE NOTICE 'Entrada de % en % %', p_placa, p_nombre_sede, p_numero_espacio;
+END;
+$$;
+
+
+-- ---------------------------------------------------------------------------
+-- Procedimiento 2: registrar la salida de un vehiculo (RF2, RF3 y RF9).
 -- Hace 3 cosas que van JUNTAS: calcular el valor, cerrar la sesion y registrar el pago.
 -- Un CALL es una sola transaccion: si algo falla (por ejemplo, un metodo de pago
 -- invalido), PostgreSQL deshace todo y la sesion sigue abierta. Nunca queda un carro
@@ -100,6 +178,7 @@ DECLARE
     v_id_sesion   INTEGER;
     v_id_sede     INTEGER;
     v_id_empleado INTEGER;
+    v_sede_empleado INTEGER;
     v_hora_salida TIMESTAMP := now();
     v_valor       NUMERIC;
 BEGIN
@@ -114,15 +193,18 @@ BEGIN
         RAISE EXCEPTION 'El vehiculo % no tiene una sesion abierta', p_placa;
     END IF;
 
-    -- 2. El empleado que cierra debe trabajar en la sede de la sesion.
+    -- 2. El empleado que cierra debe existir y trabajar en la sede de la sesion.
     IF p_documento_empleado IS NOT NULL THEN
-        SELECT id_empleado
-        INTO v_id_empleado
+        SELECT id_empleado, id_sede
+        INTO v_id_empleado, v_sede_empleado
         FROM empleado
-        WHERE documento = p_documento_empleado
-          AND id_sede = v_id_sede;
+        WHERE documento = p_documento_empleado;
 
         IF NOT FOUND THEN
+            RAISE EXCEPTION 'No existe un empleado con documento %', p_documento_empleado;
+        END IF;
+
+        IF v_sede_empleado <> v_id_sede THEN
             RAISE EXCEPTION 'El empleado % no trabaja en la sede de esta sesion', p_documento_empleado;
         END IF;
     END IF;

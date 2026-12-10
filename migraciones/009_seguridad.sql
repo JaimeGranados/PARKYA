@@ -48,7 +48,8 @@ LEFT JOIN tipo_vehiculo tv    ON tv.id_tipo_vehiculo = v.id_tipo_vehiculo;
 -- ---------------------------------------------------------------------------
 -- parkya_app: lo que usan las camaras, la caja y los empleados en la operacion diaria.
 --   * Lee todo lo que necesita para trabajar.
---   * Registra entradas (INSERT en sesion), vehiculos temporales e incidencias.
+--   * Registra entradas (con el procedimiento o INSERT en sesion), vehiculos temporales
+--     e incidencias.
 --   * Registra salidas con el procedimiento (UPDATE en sesion, INSERT en pago).
 --   * NO puede borrar nada, ni cambiar un pago, ni tocar tarifas o planes.
 -- ---------------------------------------------------------------------------
@@ -64,6 +65,7 @@ GRANT UPDATE (hora_salida, valor_cobrado, id_empleado_cierre) ON sesion TO parky
 
 GRANT EXECUTE ON FUNCTION fn_tarifa_vigente(INTEGER, INTEGER, DATE) TO parkya_app;
 GRANT EXECUTE ON FUNCTION fn_calcular_cobro(INTEGER, TIMESTAMP) TO parkya_app;
+GRANT EXECUTE ON PROCEDURE sp_registrar_entrada(VARCHAR, VARCHAR, VARCHAR) TO parkya_app;
 GRANT EXECUTE ON PROCEDURE sp_registrar_salida(VARCHAR, VARCHAR, VARCHAR) TO parkya_app;
 
 
