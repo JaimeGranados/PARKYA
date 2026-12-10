@@ -32,7 +32,7 @@ Reparto propuesto en migraciones:
 | `004_indices_fk.sql` | índices en las FK de los joins frecuentes |
 | `005_vistas.sql` | vistas del banco de consultas |
 | `006_indice_pago_fecha.sql` | índice del cierre de caja (con evidencia) |
-| `007_funciones.sql` | funciones `fn_tarifa_vigente`, `fn_calcular_cobro` y procedimiento `sp_registrar_salida` |
+| `007_funciones.sql` | funciones `fn_tarifa_vigente`, `fn_calcular_cobro` y procedimientos `sp_registrar_entrada` y `sp_registrar_salida` |
 | `008_triggers.sql` | tabla `auditoria_pago` y triggers de validación y auditoría |
 | `009_seguridad.sql` | roles `parkya_app` y `parkya_analista`, vista `v_pagos_analisis` y permisos |
 

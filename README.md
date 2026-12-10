@@ -46,7 +46,7 @@ PARKYA/
   seeds/                         01_datos_base.sql (casos para las consultas) y 02_volumen.sql (~50 000 sesiones)
   consultas/                     banco_consultas.sql: 10 consultas de negocio
   scripts/                       reconstruir.ps1, probar_restricciones.sql, probar_entrega3.sql,
-                                 demo_entrega3.sql, respaldar.ps1, probar_restauracion.ps1,
+                                 transacciones.sql, demo_entrega3.sql, respaldar.ps1, probar_restauracion.ps1,
                                  medir_indice_pago_fecha.sql
   entregas/                      PDF de cada entrega
 ```
@@ -65,7 +65,8 @@ Después, para comprobar todo:
 
 ```powershell
 psql -X -d parkya -f scripts/probar_restricciones.sql      # 16 operaciones inválidas, todas rechazadas
-psql -X -d parkya -f scripts/probar_entrega3.sql           # funciones, triggers y transacción (22 pruebas)
+psql -X -d parkya -f scripts/probar_entrega3.sql           # funciones, procedimientos, triggers y roles (31 pruebas)
+psql -X -d parkya -f scripts/transacciones.sql             # COMMIT, ROLLBACK y SAVEPOINT (sí deja datos)
 psql -X -d parkya -f consultas/banco_consultas.sql         # las 10 consultas
 ./scripts/respaldar.ps1                                    # copia en respaldos/ (no va al repo)
 ./scripts/probar_restauracion.ps1                          # restaura en una base vacía y compara

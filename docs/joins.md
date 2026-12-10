@@ -6,6 +6,15 @@ Un JOIN une filas de dos tablas por una columna en común (casi siempre una clav
 > - No → `JOIN` (INNER JOIN).
 > - Sí → `LEFT JOIN`, dejando a la izquierda la tabla de la que no quiero perder filas.
 
+## Lo que pide la rúbrica
+
+| Pide | Consulta | Pregunta del negocio |
+|---|---|---|
+| Una de tres tablas (o más) | **1** (5 tablas: pago, sesion, sede, vehiculo, tipo_vehiculo) | ¿Cuánto se facturó por sede y tipo de vehículo en los últimos 30 días? |
+| Una externa que conserva a los que no tienen ninguno | **3** (`LEFT JOIN incidencia ... IS NULL`) | ¿Qué empleados no han reportado ninguna incidencia? |
+| Una con la condición sobre la tabla de la derecha en el `ON` | **8** (`LEFT JOIN suscripcion ON ... AND fechas`) | De los vehículos parqueados ahora, ¿cuáles cubre una suscripción y cuáles pagan? |
+| Una más (cuatro o más) | **2**, **10** y las demás | Historial de un cliente; pagos cambiados o borrados. |
+
 ## Los JOINs del banco de consultas
 
 | Consulta | JOIN | Por qué ese |

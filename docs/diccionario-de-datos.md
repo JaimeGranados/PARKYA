@@ -279,6 +279,7 @@ Migración `007`. Explicación de negocio en [`entrega-3.md`](entrega-3.md).
 |---|---|---|---|
 | `fn_tarifa_vigente` | función SQL | sede, tipo de vehículo, fecha | Valor de la hora ese día (NULL si no había tarifa). |
 | `fn_calcular_cobro` | función PL/pgSQL | sesión, hora de salida | Valor a cobrar: 0 si tenía suscripción activa el día de entrada; si no, horas (hacia arriba, mínimo 1) × tarifa del día de entrada. |
+| `sp_registrar_entrada` | procedimiento PL/pgSQL | placa, nombre de la sede, número de espacio | Revisa que el vehículo, la sede y el espacio existan, que el vehículo no esté adentro y que el espacio esté libre (si no, `RAISE EXCEPTION`); después abre la sesión. |
 | `sp_registrar_salida` | procedimiento PL/pgSQL | placa, documento del empleado (NULL = automático), método de pago | Calcula el valor, cierra la sesión y registra el pago, todo en una transacción. |
 
 ## Triggers
@@ -287,8 +288,8 @@ Migración `008`.
 
 | Trigger | Tabla | Cuándo | Función | Para qué |
 |---|---|---|---|---|
-| `tg_sesion_validar_entrada` | sesion | BEFORE INSERT | `fn_validar_entrada_sesion` | Rechaza un vehículo en un espacio de otro tipo y una sesión abierta en un espacio en mantenimiento. |
-| `tg_pago_auditoria` | pago | AFTER UPDATE OR DELETE | `fn_auditar_pago` | Guarda en `auditoria_pago` cada cambio o borrado de un pago. |
+| `tg_sesion_validar_entrada` | sesion | BEFORE INSERT, por fila | `fn_validar_entrada_sesion` | Rechaza un vehículo en un espacio de otro tipo y una sesión abierta en un espacio en mantenimiento. |
+| `tg_pago_auditoria` | pago | AFTER UPDATE OR DELETE, por fila | `fn_auditar_pago` | Guarda en `auditoria_pago` cada cambio o borrado de un pago. |
 
 ## Reglas que un CHECK no alcanza
 
