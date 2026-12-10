@@ -1,6 +1,6 @@
-# Esquema relacional — Entrega 2
+# Esquema relacional
 
-> Estado: **implementado** en `migraciones/001`–`006`. Los cambios frente a la Entrega 1 están explicados en [`correcciones-entrega-1.md`](correcciones-entrega-1.md) (C1–C11).
+> Estado: **implementado** en `migraciones/001`–`009` (las tablas de negocio son de la Entrega 2; `auditoria_pago` es de la Entrega 3). Los cambios frente a la Entrega 1 están explicados en [`correcciones-entrega-1.md`](correcciones-entrega-1.md) (C1–C11).
 
 Convenciones:
 
@@ -19,6 +19,7 @@ vehiculo
 suscripcion
 sesion
 pago, incidencia
+auditoria_pago                            (sin FK, la llena un trigger)
 ```
 
 Reparto propuesto en migraciones:
@@ -30,6 +31,10 @@ Reparto propuesto en migraciones:
 | `003_operacion.sql` | `sesion`, `pago`, `incidencia` |
 | `004_indices_fk.sql` | índices en las FK de los joins frecuentes |
 | `005_vistas.sql` | vistas del banco de consultas |
+| `006_indice_pago_fecha.sql` | índice del cierre de caja (con evidencia) |
+| `007_funciones.sql` | funciones `fn_tarifa_vigente`, `fn_calcular_cobro` y procedimiento `sp_registrar_salida` |
+| `008_triggers.sql` | tabla `auditoria_pago` y triggers de validación y auditoría |
+| `009_seguridad.sql` | roles `parkya_app` y `parkya_analista`, vista `v_pagos_analisis` y permisos |
 
 ---
 
@@ -198,14 +203,30 @@ PK compuesta: `(id_sede, numero_espacio)`.
 
 ---
 
-## Reglas que no se pueden declarar (candidatas a trigger en la Entrega 3)
+## auditoria_pago (Entrega 3)
 
-No se implementan en esta entrega; se dejan anotadas:
+| Columna | Tipo | Nulo | Restricciones |
+|---|---|---|---|
+| id_auditoria | INTEGER IDENTITY | | **PK** |
+| id_pago | INTEGER | | sin FK a propósito (ver `politicas-de-borrado.md`) |
+| operacion | VARCHAR(10) | | `CHECK (operacion IN ('UPDATE','DELETE'))` |
+| monto_anterior | NUMERIC(10,2) | | |
+| monto_nuevo | NUMERIC(10,2) | Sí | nulo si se borró |
+| metodo_anterior | VARCHAR(20) | | |
+| metodo_nuevo | VARCHAR(20) | Sí | nulo si se borró |
+| usuario | VARCHAR(60) | | `DEFAULT current_user` |
+| fecha | TIMESTAMP | | `DEFAULT now()` |
 
-1. El vehículo de una sesión debe ser del mismo tipo que el espacio (`vehiculo.id_tipo_vehiculo = espacio.id_tipo_vehiculo`).
-2. El plan de una suscripción debe ser del mismo tipo que el vehículo.
-3. No abrir una sesión en un espacio en `mantenimiento`.
-4. El empleado que cierra una sesión debe trabajar en la sede de esa sesión.
+---
+
+## Reglas que no se pueden declarar con CHECK
+
+Necesitan mirar otra tabla. En la Entrega 2 quedaron anotadas; en la Entrega 3 quedaron así:
+
+1. El vehículo de una sesión debe ser del mismo tipo que el espacio → **trigger** `tg_sesion_validar_entrada`.
+2. El plan de una suscripción debe ser del mismo tipo que el vehículo → no se automatizó (la venta la hace un administrador).
+3. No abrir una sesión en un espacio en `mantenimiento` → **trigger** `tg_sesion_validar_entrada`.
+4. El empleado que cierra una sesión debe trabajar en la sede de esa sesión → **procedimiento** `sp_registrar_salida`.
 
 ## Índices en FK de joins frecuentes (`004_indices_fk.sql`)
 

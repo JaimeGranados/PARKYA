@@ -1,12 +1,22 @@
 # Auditoría de normalización
 
-Este documento revisa el esquema de la Entrega 2 ([`esquema-relacional.md`](esquema-relacional.md)) contra 1FN, 2FN, 3FN y BCNF. Para cada tabla:
+Este documento revisa el esquema final (Entregas 2 y 3) ([`esquema-relacional.md`](esquema-relacional.md)) contra 1FN, 2FN, 3FN y BCNF. Para cada tabla:
 
 1. Se listan sus **claves candidatas**.
 2. Se listan las **dependencias funcionales (DF)** relevantes del dominio, incluidas las que *parecen* existir y se descartan con un supuesto de negocio.
 3. Se verifica la forma normal.
 
 Las excepciones están al final, cada una con su justificación.
+
+## En palabras simples
+
+- **Dependencia funcional (DF)** `X → Y`: si conozco X, conozco Y sin dudas. Ejemplo: con la `placa` sé el tipo de vehículo (`placa → id_tipo_vehiculo`). Pero con el `nombre` de un cliente **no** sé su documento (hay homónimos), así que `nombre → documento` no es una DF.
+- **Para qué sirve:** cada DF dice "este dato depende de este otro". Si un dato depende de algo que **no** es la clave de su tabla, está en la tabla equivocada: se repite y se puede contradecir.
+- **1FN:** una celda, un valor. Un cliente tiene un teléfono, no una lista de teléfonos.
+- **2FN:** si la clave es compuesta, ningún dato depende solo de una parte. En `espacio` (clave = sede + número) el piso depende del espacio completo, no solo de la sede.
+- **3FN:** ningún dato depende de otro dato que no sea clave. Por ejemplo, guardar el nombre de la sede dentro de `sesion` rompería 3FN (`id_sede → nombre`): si la sede cambia de nombre, habría que cambiar miles de sesiones.
+- **BCNF:** como 3FN pero más estricta: todo lo que determina algo debe ser clave.
+- **Resultado en ParkYa:** 12 de 15 tablas en BCNF; las otras 3 tienen una excepción hecha a propósito (E1, E2, E3) y explicada al final.
 
 ## Criterios usados
 
@@ -149,6 +159,14 @@ Todas las tablas cumplen 1FN:
 - **Descartada:** `id_sesion → id_empleado`. En una misma sesión pueden reportar incidencias empleados distintos.
 - **Resultado:** BCNF.
 
+### auditoria_pago (Entrega 3)
+
+- **Clave candidata:** {id_auditoria}
+- **DF:** `id_auditoria → id_pago, operacion, monto_anterior, monto_nuevo, metodo_anterior, metodo_nuevo, usuario, fecha`
+- **Descartada:** `id_pago → monto_anterior`. Un mismo pago puede cambiarse varias veces, y cada cambio tiene su propio monto anterior.
+- **Sobre copiar el monto del pago:** no es una redundancia. Es una **foto** del pago en el momento del cambio; justo sirve porque no se actualiza cuando el pago cambia (o se borra).
+- **Resultado:** BCNF.
+
 ---
 
 ## Resumen
@@ -169,8 +187,9 @@ Todas las tablas cumplen 1FN:
 | sesion | {id_sesion}, {placa, hora_entrada}, {id_sede, numero_espacio, hora_entrada} | ✔ | ✔ | ✔ | ✔ |
 | pago | {id_pago} | ✔ | ✔ | ✔ | ✔ |
 | incidencia | {id_incidencia} | ✔ | ✔ | ✔ | ✔ |
+| auditoria_pago | {id_auditoria} | ✔ | ✔ | ✔ | ✔ |
 
-**11 de 14 tablas están en BCNF.** Las otras tres tienen excepciones deliberadas, documentadas abajo.
+**12 de 15 tablas están en BCNF.** Las otras tres tienen excepciones deliberadas, documentadas abajo.
 
 ---
 
@@ -189,7 +208,7 @@ Todas las tablas cumplen 1FN:
   - Si mañana el plan "Mensual" pasa de 30 a 31 días, las suscripciones ya vendidas no deben cambiar.
   - Si se calculara, cambiaría la vigencia de contratos pasados.
   - Además, permite registrar ajustes puntuales (compensar días por un cierre de la sede) sin crear un plan nuevo.
-- **Cómo se controla:** `CHECK (fecha_fin > fecha_inicio)`. Que coincida con la duración del plan **en el momento de la venta** es responsabilidad de la operación de venta (candidata a función en la Entrega 3).
+- **Cómo se controla:** `CHECK (fecha_fin > fecha_inicio)`. Que coincida con la duración del plan **en el momento de la venta** es responsabilidad de la operación de venta. No se automatizó: en la Entrega 3 priorizamos el procedimiento de salida, que es la operación de todos los días.
 
 ### E3. `sesion.valor_cobrado`
 
