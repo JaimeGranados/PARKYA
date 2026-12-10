@@ -1,0 +1,21 @@
+﻿Prueba de restauracion - 2026-12-09 19:33
+Respaldo: E:\JAIME\PROGRAMACION\UPC\BASE\SEGUNDO_SEMESTRE\PARKYA\respaldos\parkya_2026-12-09_1933.dump
+
+Restaurado en 'parkya_restaurada'.
+
+Tabla                  Original     Restaurada  
+sede                          3              3  OK
+espacio                      60             60  OK
+tarifa                       18             18  OK
+empleado                      9              9  OK
+cliente                      28             28  OK
+vehiculo                    437            437  OK
+suscripcion                  14             14  OK
+sesion                    50014          50014  OK
+pago                      49985          49985  OK
+incidencia                   11             11  OK
+auditoria_pago                0              0  OK
+suma de pagos      391392500.00   391392500.00  OK
+
+12 de 12 iguales.
+En la base restaurada: 3 funciones/procedimiento, 2 triggers (esperado: 3 y 2).
