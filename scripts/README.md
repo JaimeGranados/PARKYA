@@ -6,7 +6,18 @@ Las credenciales se toman de las variables de entorno de PostgreSQL (`PGHOST`, `
 
 `probar_restricciones.sql`: intenta 16 operaciones inválidas (sesión con salida antes de la entrada, tarifas que se cruzan, pago sin sesión ni suscripción, cliente en los dos subtipos, etc.) y muestra `OK` por cada una que la base rechaza con la restricción esperada. Corre dentro de una transacción con `ROLLBACK`, así que no deja datos.
 
+`probar_entrega3.sql`: 22 pruebas de la Entrega 3 (funciones, procedimiento, triggers, transacción y roles). Muestra lo esperado y lo obtenido en cada una. También termina en `ROLLBACK`.
+
+`demo_entrega3.sql`: guion para la sustentación en pgAdmin, bloque por bloque, incluida la demo de niveles de aislamiento con dos ventanas. **Sí cambia datos**: reconstruir la base antes y después.
+
+`respaldar.ps1`: copia completa con `pg_dump` en `respaldos/` (fuera del repo); borra las de más de 7 días.
+
+`probar_restauracion.ps1`: restaura la copia más reciente en una base vacía (`parkya_restaurada`) y compara las filas de cada tabla con la original.
+
 ```powershell
 ./scripts/reconstruir.ps1
-psql -d parkya -f scripts/probar_restricciones.sql
+psql -X -d parkya -f scripts/probar_restricciones.sql
+psql -X -d parkya -f scripts/probar_entrega3.sql
+./scripts/respaldar.ps1
+./scripts/probar_restauracion.ps1
 ```

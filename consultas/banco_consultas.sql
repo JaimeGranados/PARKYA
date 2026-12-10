@@ -1,5 +1,5 @@
 -- consultas/banco_consultas.sql
--- Banco de consultas de la Entrega 2. Uso: psql -d parkya -f consultas/banco_consultas.sql
+-- Banco de consultas (Entregas 2 y 3). Uso: psql -d parkya -f consultas/banco_consultas.sql
 -- Los seeds usan fechas relativas a hoy: los resultados esperados no cambian con el dia.
 
 
@@ -161,3 +161,43 @@ LEFT JOIN suscripcion su ON su.placa = ses.placa
 LEFT JOIN plan_suscripcion p ON p.id_plan = su.id_plan
 WHERE ses.hora_salida IS NULL
 ORDER BY cobro, s.nombre, ses.placa;
+
+
+-- ===== Entrega 3: consultas que usan las funciones y la auditoria (migraciones 007 y 008) =====
+
+
+-- Consulta 9. Si los vehiculos parqueados ahora salieran ya, cuanto pagaria cada uno?
+-- Tecnica: JOIN + funcion fn_calcular_cobro. Esperado: 10 filas (4 en 0 por suscripcion).
+-- JOIN normal: todo vehiculo parqueado tiene sede, vehiculo y tipo; no hay "los que no tienen".
+SELECT ses.placa,
+       tv.nombre AS tipo_vehiculo,
+       s.nombre  AS sede,
+       ses.numero_espacio,
+       ses.hora_entrada,
+       fn_calcular_cobro(ses.id_sesion, now()::timestamp) AS pagaria_ahora
+FROM sesion ses
+JOIN sede s           ON s.id_sede = ses.id_sede
+JOIN vehiculo v       ON v.placa = ses.placa
+JOIN tipo_vehiculo tv ON tv.id_tipo_vehiculo = v.id_tipo_vehiculo
+WHERE ses.hora_salida IS NULL
+ORDER BY pagaria_ahora DESC, ses.placa;
+
+
+-- Consulta 10. Que pagos se cambiaron o se borraron, cuando y con que usuario?
+-- Tecnica: LEFT JOIN. Esperado: 0 filas en una base recien reconstruida
+-- (aparecen filas despues de la demo de scripts/demo_entrega3.sql).
+-- LEFT JOIN porque un pago BORRADO ya no esta en la tabla pago: con JOIN normal
+-- desapareceria justo el caso mas importante de la auditoria.
+SELECT a.fecha,
+       a.usuario,
+       a.operacion,
+       a.id_pago,
+       a.monto_anterior,
+       a.monto_nuevo,
+       ses.placa,
+       s.nombre AS sede
+FROM auditoria_pago a
+LEFT JOIN pago p     ON p.id_pago = a.id_pago
+LEFT JOIN sesion ses ON ses.id_sesion = p.id_sesion
+LEFT JOIN sede s     ON s.id_sede = ses.id_sede
+ORDER BY a.fecha DESC, a.id_auditoria DESC;

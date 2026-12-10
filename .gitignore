@@ -3,3 +3,7 @@
 *.tmp
 # Material personal para la exposición
 mis_docs/
+
+# Copias de la base (scripts/respaldar.ps1): nunca al repositorio
+respaldos/
+*.dump
